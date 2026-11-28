@@ -20,6 +20,7 @@ class Placement:
     scale: float = 0.0
     rotation_deg: float = 0.0   # positive = the piece must be turned clockwise
     on_puzzle: float = 0.0      # share of the placed outline that lands on the puzzle area
+    points: np.ndarray = field(default=None, repr=False)   # photo positions of the agreeing matches
 
     @property
     def confidence(self) -> str:
@@ -98,7 +99,7 @@ def locate(ref: Reference, photo_bgr: np.ndarray, photo_mask: np.ndarray, contou
             if len(idx) >= 3:
                 M, inl = _fit(src[idx], dst[idx])
                 if M is not None:
-                    p.M, p.inliers = M, int(inl.sum())
+                    p.M, p.inliers, p.points = M, int(inl.sum()), src[idx[inl]]
                     p.status = "candidate" if p.inliers >= min_inliers else p.status
             out.append(p)
             continue
@@ -113,7 +114,8 @@ def locate(ref: Reference, photo_bgr: np.ndarray, photo_mask: np.ndarray, contou
             region = _region_around(src[idx[inl]], blob, radius)
             if region is None:
                 break
-            out.append(Placement(i, region, "candidate", True, int(inl.sum()), int(inl.sum()), M))
+            out.append(Placement(i, region, "candidate", True, int(inl.sum()), int(inl.sum()), M,
+                                 points=src[idx[inl]]))
             # Drop this placement's inliers and anything else that sits on the same part.
             inside = np.array([cv2.pointPolygonTest(region, (float(x), float(y)), False) >= 0
                                for x, y in src[idx]])

@@ -23,7 +23,7 @@
     --bg: #e7efe9; --surface: #f7faf7; --text: #14231d; --muted: #4b5e56; --line: #c4d4ca;
     --link: #1d6b62; --ring: #1d6b62; --chip: #d9e6dd; --chip-hover: #cbdcd1; --skeleton: #d3e0d7;
     --lid: #1e2d28; --lid-stripe: #253832; --lid-text: #f1e6cf; --lid-muted: #c2c9b8;
-    --hl: #ffd84d;
+    --hl: #ffd84d; --done: #7fd3cc; --on-ring: #ffffff;
     --serif: "Young Serif", Georgia, serif;
     --sans: "Figtree", system-ui, -apple-system, sans-serif;
     --gutter: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -33,13 +33,13 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
-      --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
+      --link: #7fd3cc; --ring: #ffd84d; --on-ring: #14231d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
-    --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
+    --link: #7fd3cc; --ring: #ffd84d; --on-ring: #14231d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
     color-scheme: dark;
   }
 
@@ -126,13 +126,19 @@
     .turnbox { width: 44px; height: 44px; }
     .turnbox img { max-width: 34px; max-height: 34px; }
     .msg strong { font-size: 15px; }
+    .donebtn { min-width: 0; padding: 0 12px; }
   }
   .msg strong { display: block; font-size: 17px; line-height: 1.25; text-wrap: balance; }
   .msg .sub { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .nav { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--chip);
-         font-size: 24px; line-height: 1; cursor: pointer; transition: background-color .15s, transform .1s; }
-  .nav:active { transform: scale(.92); }
-  @media (hover: hover) { .nav:hover { background: var(--chip-hover); } }
+  .donebtn { flex: none; min-height: 48px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+             background: var(--ring); color: var(--on-ring); font-weight: 700; font-size: 16px; transition: transform .1s; }
+  .donebtn.undo { background: var(--chip); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .donebtn:disabled { opacity: .45; cursor: default; }
+  .donebtn:active:not(:disabled) { transform: scale(.95); }
+  .piece.done { opacity: .5; }
+  .piece.done::after { content: "✓"; position: absolute; left: 6px; top: 2px; font-size: 13px; font-weight: 800; color: var(--link); }
+  .mark.done .line { stroke: var(--done); fill: rgb(127 211 204 / .3); }
+  .sel .mark.done:not(.on) { opacity: .6; }
 
   /* Wide screens and phones held sideways: pictures side by side */
   @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
@@ -291,9 +297,7 @@ function open(p, pi, piece = null) {
     stage.replaceChildren(...viewer.stageNodes);
     stage.removeAttribute('aria-busy');
     dock.replaceChildren(...viewer.dockNodes);
-    const ph = p.photos[pi];
     $('ptitle').textContent = p.title;
-    $('psub').textContent = `${ph.placements.length} of ${ph.shapes_found} shapes matched` + (p.photos.length > 1 ? `, photo ${pi + 1}` : '');
     document.title = `${p.title} – Puzzle Solving`;
   }
   if (piece) current.viewer.select(piece);
@@ -306,7 +310,17 @@ about.addEventListener('click', e => { if (e.target === about) about.close(); })
 function renderAbout() {
   const { p, pi } = current || { p: data?.puzzles[0], pi: 0 };
   const body = [];
-  body.push(h('p', { textContent: 'Tap a piece at the bottom, or on either picture, to see where it goes on the box and which way to turn it. Swipe the bottom row to step through the pieces.' }));
+  body.push(h('p', { textContent: 'Tap a piece at the bottom, or on either picture, to see where it goes on the box and which way to turn it. Swipe the bottom row to step through the pieces.' }),
+    h('p', { textContent: 'The pieces are lined up so the puzzle grows from what you’ve done: after you put a piece in, tap Placed it, and the next one is a piece that goes next to the ones you’ve placed. Your progress is saved on this phone.' }));
+  if (current) {
+    const { placed, total } = current.viewer.progress();
+    if (placed) {
+      const again = h('button', { type: 'button', textContent: 'Start over' });
+      again.onclick = () => { if (confirm('Clear the pieces you marked as placed?')) { current.viewer.reset(); about.close(); } };
+      body.push(h('h3', { textContent: 'Your progress' }), h('p', { textContent: `${placed} of ${total} pieces marked as placed on this phone.` }),
+        h('div', { className: 'choices' }, again));
+    }
+  }
   if (p) {
     body.push(h('h3', { textContent: p.title }),
       h('p', { textContent: [`${p.maker}, ${p.pieces} pieces.`, p.note].filter(Boolean).join(' ') }));
@@ -349,44 +363,108 @@ addEventListener('keydown', e => {
 
 function Viewer(p, pi) {
   const ph = p.photos[pi], base = `puzzles/${p.slug}/`, items = ph.placements;
-  const byN = new Map(items.map(it => [it.n, it])), order = items.map(it => it.n);
+  const byN = new Map(items.map(it => [it.n, it]));
   let sel = null;
 
+  // ---- Progress: the pieces you've put into the puzzle, saved on this device ----
+  const key = `placed:${p.slug}:${pi + 1}`;
+  let placed = new Set();
+  try { placed = new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(n => byN.has(n))); } catch (_) {}
+  const save = () => { try { localStorage.setItem(key, JSON.stringify([...placed])); } catch (_) {} };
+
+  // How far apart two pieces' spots are on the box: the gap between their outlines.
+  const polyArea = pts => Math.abs(pts.reduce((a, [x, y], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length]; return a + x * y2 - x2 * y; }, 0)) / 2;
+  const sizes = items.map(it => Math.sqrt(polyArea(it.art_outline))).sort((a, b) => a - b);
+  const NEAR = (sizes[sizes.length >> 1] || 1) * 0.35;   // outlines this close are touching
+  const gaps = new Map();
+  function gap(a, b) {
+    const k = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (!gaps.has(k)) {
+      let m = Infinity;
+      for (const [x1, y1] of byN.get(a).art_outline)
+        for (const [x2, y2] of byN.get(b).art_outline) m = Math.min(m, (x1 - x2) ** 2 + (y1 - y2) ** 2);
+      gaps.set(k, Math.sqrt(m));
+    }
+    return gaps.get(k);
+  }
+  function nextTo(n) {   // the closest placed piece, if it touches this one on the box
+    let best = null, bd = Infinity;
+    for (const m of placed) if (m !== n && gap(n, m) < bd) { bd = gap(n, m); best = m; }
+    return bd <= NEAR ? best : null;
+  }
+  // Suggested order: grow outward from what's already placed, so each next piece
+  // sits next to (or close to) pieces you've put in. With nothing placed yet,
+  // start from the most certain match and grow from there.
+  function plan() {
+    const rest = items.filter(it => !placed.has(it.n)), grown = [...placed], out = [];
+    while (rest.length) {
+      let bi = 0, bd = Infinity;
+      rest.forEach((it, i) => {
+        const d = grown.length ? Math.min(...grown.map(m => gap(it.n, m))) - it.inliers * 1e-3 : -it.inliers;
+        if (d < bd) { bd = d; bi = i; }
+      });
+      const [it] = rest.splice(bi, 1);
+      out.push(it.n);
+      grown.push(it.n);
+    }
+    return out;
+  }
+  let order = plan();
+  const sequence = () => [...order, ...items.filter(it => placed.has(it.n)).map(it => it.n)];
+
   const box = View('On the box', 'Box picture with the matched spots', base + p.box, p.box_size, items, 'art_outline', 'box');
+  const table = View('On your table', 'Photo of the loose pieces', base + ph.photo, ph.photo_size, items, 'photo_outline', 'table');
   const showAllBtn = h('button', { type: 'button', className: 'zoomout', textContent: 'Show all', hidden: true });
   box.el.append(showAllBtn);
-  const table = View('On your table', 'Photo of the loose pieces', base + ph.photo, ph.photo_size, items, 'photo_outline', 'table');
 
-  const strip = h('div', { className: 'strip', role: 'toolbar', ariaLabel: 'Matched pieces' });
+  const strip = h('div', { className: 'strip', role: 'toolbar', ariaLabel: 'Pieces, in a good order to place them' });
   const chip = new Map();
   items.forEach(it => {
     const b = h('button', { type: 'button', className: 'piece', ariaLabel: `Piece ${it.n}`, ariaPressed: 'false' },
       h('img', { src: base + it.thumb, width: it.thumb_size[0], height: it.thumb_size[1], alt: '', decoding: 'async' }),
       h('span', { textContent: it.n, ariaHidden: 'true' }));
     b.onclick = () => select(sel === it.n ? null : it.n, { feel: true });
-    strip.append(b);
     chip.set(it.n, b);
   });
   const turnImg = h('img', { alt: '' });
   const turnbox = h('button', { type: 'button', className: 'turnbox', ariaLabel: 'Show the turn again', disabled: true }, turnImg);
   const title = h('strong'), sub = h('span', { className: 'sub' });
   const slide = h('div', { className: 'slide' }, turnbox, h('div', { className: 'msg', ariaLive: 'polite' }, title, sub));
-  const prev = h('button', { type: 'button', className: 'nav', ariaLabel: 'Previous piece', textContent: '‹' });
-  const next = h('button', { type: 'button', className: 'nav', ariaLabel: 'Next piece', textContent: '›' });
-  const turnrow = h('div', { className: 'turnrow' }, slide, prev, next);
+  const doneBtn = h('button', { type: 'button', className: 'donebtn' });
+  const turnrow = h('div', { className: 'turnrow' }, slide, doneBtn);
+
+  function arrange() {   // strip order, done marks and the progress line
+    strip.replaceChildren(...sequence().map(n => chip.get(n)));
+    chip.forEach((b, k) => {
+      b.classList.toggle('done', placed.has(k));
+      b.setAttribute('aria-label', `Piece ${k}` + (placed.has(k) ? ', placed' : ''));
+    });
+    box.setDone(placed); table.setDone(placed);
+    $('psub').textContent = (placed.size ? `${placed.size} of ${items.length} placed` : `${items.length} of ${ph.shapes_found} shapes matched`)
+      + (p.photos.length > 1 ? `, photo ${pi + 1}` : '');
+  }
 
   function step(d, opts = {}) {
-    const i = sel == null ? (d > 0 ? -1 : 0) : order.indexOf(sel);
-    select(order[(i + d + order.length) % order.length], { feel: true, ...opts });
+    const seq = sequence(), i = sel == null ? (d > 0 ? -1 : 0) : seq.indexOf(sel);
+    select(seq[(i + d + seq.length) % seq.length], { feel: true, ...opts });
   }
-  prev.onclick = () => step(-1);
-  next.onclick = () => step(1);
+  doneBtn.onclick = () => {
+    if (sel == null) { if (order.length) select(order[0], { feel: true }); return; }
+    if (placed.has(sel)) {          // undo
+      placed.delete(sel); save(); order = plan(); arrange(); select(sel, { feel: true });
+      return;
+    }
+    placed.add(sel); save(); haptic(); order = plan(); arrange();
+    if (order.length) select(order[0], { from: 1 }); else select(null);
+  };
   showAllBtn.onclick = () => select(null);
   box.onPick = table.onPick = n => select(n, { feel: true });
   turnbox.onclick = () => { if (sel) { haptic(); spin(byN.get(sel)); } };
 
-  // Swipe the bottom row left/right for the next/previous piece. The arrows do the
-  // same; touches that start at the screen edge are left to the system back gesture.
+  // Swipe the bottom row left/right for the next/previous piece. Tapping a piece in
+  // the row does the same; touches that start at the screen edge are left to the
+  // system back gesture.
   let sx = null, sy = 0, st = 0, dx = 0, crossed = false, swipedAt = 0;
   const THRESH = 56;
   turnrow.addEventListener('pointerdown', e => {
@@ -429,7 +507,7 @@ function Viewer(p, pi) {
     if (!reduceMotion.matches) turnImg.style.transition = 'transform .8s cubic-bezier(.3,.7,.2,1) .2s';
     turnImg.style.transform = `rotate(${it.rotation_deg}deg)`;
   }
-  function enter(from) {   // the new piece slides in from the side the swipe came from
+  function enter(from) {   // the new piece slides in from the side it came from
     if (!from || reduceMotion.matches) return;
     slide.classList.add('dragging');
     slide.style.transform = `translateX(${from * 36}px)`;
@@ -447,26 +525,38 @@ function Viewer(p, pi) {
     chip.forEach((b, k) => b.setAttribute('aria-pressed', String(k === n)));
     showAllBtn.hidden = n == null;
     history.replaceState(null, '', n == null ? location.pathname + location.search : `#${p.slug}/${pi + 1}/${n}`);
+    doneBtn.classList.toggle('undo', n != null && placed.has(n));
     if (n == null) {
       turnbox.disabled = true;
       turnImg.removeAttribute('src');
-      title.textContent = 'Pick a piece';
-      sub.textContent = 'Tap one above or swipe';
+      doneBtn.disabled = !order.length;
+      doneBtn.textContent = !order.length ? 'Done' : placed.size ? 'Next' : 'Start';
+      title.textContent = order.length ? (placed.size ? 'Keep going' : 'Pick a piece') : 'All of these are placed';
+      sub.textContent = order.length ? (placed.size ? 'Next picks a piece that fits' : 'Start, or tap one above') : 'Send more photos for the rest';
       return;
     }
     const it = byN.get(n), b = chip.get(n);
     turnbox.disabled = false;
+    doneBtn.disabled = false;
+    doneBtn.textContent = placed.has(n) ? 'Undo' : 'Placed it';
     title.textContent = turnText(it.rotation_deg);
-    sub.textContent = `Piece ${n}, ${it.confidence} confidence` + (it.in_group ? ', in a group' : '');
+    const near = placed.has(n) ? null : nextTo(n);
+    sub.textContent = placed.has(n) ? `Piece ${n}, already placed`
+      : near ? `Piece ${n}, goes next to piece ${near}`
+      : `Piece ${n}, ${it.confidence} confidence` + (it.in_group ? ', in a group' : '');
     enter(from);
     spin(it);
     strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
+  function reset() { placed.clear(); save(); order = plan(); arrange(); select(null); }
+  function progress() { return { placed: placed.size, total: items.length }; }
+
+  arrange();
   // Start with nothing selected, without wiping a deep link that is about to be opened.
   const hash = location.hash;
   select(null);
   if (hash) history.replaceState(null, '', hash);
-  return { stageNodes: [box.el, table.el], dockNodes: [strip, turnrow], select, step };
+  return { stageNodes: [box.el, table.el], dockNodes: [strip, turnrow], select, step, reset, progress };
 }
 
 function View(label, desc, src, [W, H], items, key, kind) {
@@ -521,6 +611,7 @@ function View(label, desc, src, [W, H], items, key, kind) {
   }
   new ResizeObserver(() => { anim++; setVB(target ? fit(target) : full()); }).observe(svg);
 
+  api.setDone = set => shapes.forEach((sh, k) => sh.g.classList.toggle('done', set.has(k)));
   api.select = n => {
     svg.classList.toggle('sel', n != null);
     shapes.forEach((sh, k) => sh.g.classList.toggle('on', k === n));

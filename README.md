@@ -40,6 +40,10 @@ On a phone it is one screen with no scrolling: title bar, the two pictures, and 
 pieces and the turn hint. Swipe that bar left/right to step through pieces (the arrows do the same). The ⓘ button
 opens the details. "Add to Home Screen" opens it full-screen like an app.
 
+Building: after you put a piece in, tap **Placed it**. Its spot is shaded on the box and the next suggestion is a piece
+that goes next to the ones you have placed, so the puzzle grows outward from what is done instead of jumping around.
+Progress is saved on the phone (localStorage); **Start over** in the ⓘ panel clears it.
+
 ## Run it on the command line
 
 ```bash
