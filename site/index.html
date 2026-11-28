@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Puzzle Solving</title>
 <meta name="description" content="Tap a jigsaw piece to see where it goes on the box picture and which way to turn it.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1e2d28">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Young+Serif&display=swap">
@@ -16,26 +21,27 @@
      river teal and lily-pad yellow (used only for the selected piece). */
   :root {
     --bg: #e7efe9; --surface: #f7faf7; --text: #14231d; --muted: #4b5e56; --line: #c4d4ca;
-    --link: #1d6b62; --ring: #1d6b62; --chip: #d9e6dd; --chip-hover: #cbdcd1;
-    --shadow: rgb(20 35 29 / .2);
+    --link: #1d6b62; --ring: #1d6b62; --chip: #d9e6dd; --chip-hover: #cbdcd1; --skeleton: #d3e0d7;
+    --shadow: rgb(20 35 29 / .22);
     --lid: #1e2d28; --lid-stripe: #253832; --lid-text: #f1e6cf; --lid-muted: #c2c9b8;
     --hl: #ffd84d;
     --serif: "Young Serif", Georgia, serif;
     --sans: "Figtree", system-ui, -apple-system, sans-serif;
+    --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
-      --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f;
-      --shadow: rgb(0 0 0 / .5);
+      --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
+      --shadow: rgb(0 0 0 / .55);
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
-    --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f;
-    --shadow: rgb(0 0 0 / .5);
+    --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
+    --shadow: rgb(0 0 0 / .55);
     color-scheme: dark;
   }
 
@@ -45,56 +51,43 @@
   button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   a { color: var(--link); }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 var(--gutter); }
   .skip { position: absolute; left: 12px; top: -60px; padding: 8px 12px; border-radius: 8px;
           background: var(--surface); color: var(--text); z-index: 10; }
-  .skip:focus { top: 12px; }
+  .skip:focus { top: calc(12px + env(safe-area-inset-top)); }
 
-  /* The box lid */
+  /* The box lid. Extends under the status bar when added to the home screen. */
   .lid { background: repeating-linear-gradient(90deg, var(--lid) 0 22px, var(--lid-stripe) 22px 44px);
-         color: var(--lid-text); padding: 30px 0 26px; }
-  .lid h1 { font: 400 clamp(36px, 9vw, 56px)/1.05 var(--serif); margin: 0 0 10px; text-wrap: balance; }
+         color: var(--lid-text); padding: calc(26px + env(safe-area-inset-top)) 0 22px; }
+  .lid h1 { font: 400 clamp(34px, 9vw, 56px)/1.05 var(--serif); margin: 0 0 8px; text-wrap: balance; }
   .lid p { margin: 0; color: var(--lid-muted); max-width: 34em; font-size: 17px; text-wrap: pretty; }
 
-  .puzzle { padding-top: 26px; }
-  .puzzle h2 { font: 400 26px/1.15 var(--serif); margin: 0 0 4px; text-wrap: balance; scroll-margin-top: 12px; }
+  .puzzle { padding-top: 22px; }
+  .puzzle h2 { font: 400 26px/1.15 var(--serif); margin: 0 0 4px; text-wrap: balance; }
   .meta { margin: 0; color: var(--muted); max-width: 40em; }
-  .tabs { display: flex; gap: 6px; margin: 14px 0 0; }
-  .tabs button { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+  .tabs { display: flex; gap: 8px; margin: 14px 0 0; }
+  .tabs button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
   .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
 
-  .countline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 6px; }
+  .countline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 8px; min-height: 44px; }
   .count { margin: 0; color: var(--muted); }
   .count b { color: var(--text); font-variant-numeric: tabular-nums; }
-  .linkbtn { border: 0; background: none; padding: 6px 0; color: var(--link); font-weight: 700; cursor: pointer; }
+  .linkbtn { min-height: 44px; border: 0; background: none; padding: 0 2px; color: var(--link); font-weight: 700; cursor: pointer; }
   .linkbtn[hidden] { display: none; }
   @media (hover: hover) { .linkbtn:hover { text-decoration: underline; } .tabs button:hover { background: var(--chip); } }
 
-  /* Strip of real piece cut-outs */
-  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 12px; margin: 0 -4px;
-           scroll-snap-type: x proximity; overscroll-behavior-x: contain; scroll-margin-top: 8px;
-           scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-  .strip::-webkit-scrollbar { display: none; }
-  .piece { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 14px;
-           background: var(--chip); display: grid; place-items: center; cursor: pointer; scroll-snap-align: center;
-           transition: background-color .15s, box-shadow .15s; }
-  .piece img { max-width: 50px; max-height: 50px; width: auto; height: auto; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
-  .piece span { position: absolute; right: 5px; bottom: 2px; font-size: 11px; font-weight: 700; color: var(--muted);
-                font-variant-numeric: tabular-nums; }
-  .piece[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 3px var(--ring); }
-  .piece:active { transform: scale(.96); }
-  @media (hover: hover) { .piece:hover { background: var(--chip-hover); } .piece[aria-pressed="true"]:hover { background: var(--surface); } }
-
   /* The two pictures */
-  .views { display: grid; gap: 8px; grid-template-columns: 1fr; }
-  .view { position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: #000; }
-  .view svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: manipulation;
+  .views { display: grid; gap: 8px; grid-template-columns: 1fr; scroll-margin-top: calc(8px + env(safe-area-inset-top)); }
+  .view { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: var(--skeleton); }
+  .view svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: manipulation;
               user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  .views .view.box svg { aspect-ratio: 16 / 10; }
   .views .view.table svg { aspect-ratio: 2 / 1; }
+  .view image { opacity: 0; transition: opacity .35s ease-out; }
+  .view.ready { background: #000; }
+  .view.ready image { opacity: 1; }
   @media (min-width: 900px) {
     .views { grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: start; }
-    .views .view.box svg, .views .view.table svg { aspect-ratio: 16 / 10; }
+    .views .view.table svg { aspect-ratio: 16 / 10; }
   }
   .view figcaption { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 999px;
                      background: rgb(0 0 0 / .6); color: #fff; font-size: 13px; pointer-events: none; }
@@ -110,28 +103,65 @@
   .mark.on .halo { stroke-width: 7; }
   .mark.on .line { stroke: var(--hl); stroke-width: 3; fill: rgb(255 216 77 / .14); }
 
-  /* Bottom sheet: what to do with the selected piece */
-  .sheet { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; margin-top: 12px;
-           display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--surface);
-           border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px var(--shadow); }
-  .turnbox { flex: none; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 12px; background: var(--chip);
-             display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+  /* The dock: everything you tap lives here, in thumb reach. */
+  .dock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 3; margin-top: 10px;
+          background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 8px 8px 6px;
+          box-shadow: 0 10px 32px var(--shadow); }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity;
+           overscroll-behavior-x: contain; scrollbar-width: none;
+           mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .strip::-webkit-scrollbar { display: none; }
+  .piece { position: relative; flex: none; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 14px;
+           background: var(--chip); display: grid; place-items: center; cursor: pointer; scroll-snap-align: center;
+           transition: background-color .15s, box-shadow .15s, transform .1s; }
+  .piece img { max-width: 48px; max-height: 48px; width: auto; height: auto; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
+  .piece span { position: absolute; right: 5px; bottom: 2px; font-size: 11px; font-weight: 700; color: var(--muted);
+                font-variant-numeric: tabular-nums; }
+  .piece[aria-pressed="true"] { background: var(--bg); box-shadow: inset 0 0 0 3px var(--ring); }
+  .piece:active { transform: scale(.94); }
+  @media (hover: hover) { .piece:hover { background: var(--chip-hover); } .piece[aria-pressed="true"]:hover { background: var(--bg); } }
+
+  .turnrow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px;
+             touch-action: pan-y; }
+  .turnrow .slide { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+                    transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s; }
+  .turnrow .slide.dragging { transition: none; }
+  .turnbox { flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip);
+             display: grid; place-items: center; cursor: pointer; overflow: hidden; transition: transform .1s; }
+  .turnbox:active:not(:disabled) { transform: scale(.94); }
   .turnbox:disabled { background: transparent; border: 1.5px dashed var(--line); cursor: default; }
-  .turnbox img { max-width: 46px; max-height: 46px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
+  .turnbox img { max-width: 44px; max-height: 44px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
   .msg { flex: 1; min-width: 0; }
   .msg strong { display: block; font-size: 17px; line-height: 1.25; text-wrap: balance; }
   .msg .sub { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nav { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--chip);
-         font-size: 24px; line-height: 1; cursor: pointer; transition: background-color .15s; }
-  .nav:active { transform: scale(.95); }
+         font-size: 24px; line-height: 1; cursor: pointer; transition: background-color .15s, transform .1s; }
+  .nav:active { transform: scale(.92); }
   @media (hover: hover) { .nav:hover { background: var(--chip-hover); } }
 
-  .about { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .about summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+  /* Phone held sideways: pictures side by side, dock in one row. */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .lid { padding-bottom: 14px; }
+    .views { grid-template-columns: 1fr 1fr; }
+    .view svg, .views .view.table svg { aspect-ratio: 16 / 9; }
+    .dock { display: flex; align-items: center; gap: 10px; }
+    .strip { flex: 1; min-width: 0; padding-bottom: 2px; }
+    .turnrow { flex: 1; min-width: 0; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 10px; }
+  }
+
+  /* Loading placeholders in the shape of the page */
+  .skel { background: var(--skeleton); border-radius: 10px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .skel { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .55; } }
+  }
+
+  .about { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .about summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
   .about ol { padding-left: 22px; margin: 4px 0 12px; max-width: 42em; }
   .about li { margin: 6px 0; }
   .about p { color: var(--muted); max-width: 42em; margin: 0 0 12px; }
-  footer { margin: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer { margin: 24px 0 calc(32px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
   .status { color: var(--muted); padding: 24px 0; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -145,7 +175,14 @@
   </div>
 </header>
 
-<main id="puzzles" class="wrap" tabindex="-1"><p class="status">Loading puzzles…</p></main>
+<main id="puzzles" class="wrap" tabindex="-1" aria-busy="true">
+  <div class="puzzle" aria-hidden="true">
+    <div class="skel" style="height:30px;width:70%;margin-bottom:10px"></div>
+    <div class="skel" style="height:18px;width:90%;margin-bottom:22px"></div>
+    <div class="skel" style="aspect-ratio:16/10;margin-bottom:8px"></div>
+    <div class="skel" style="aspect-ratio:2/1"></div>
+  </div>
+</main>
 
 <div class="wrap">
   <details class="about">
@@ -167,6 +204,7 @@
 <script>
 const SVG = 'http://www.w3.org/2000/svg';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)');
 let active = null;   // the viewer the arrow keys control
 
 function h(tag, props = {}, ...kids) {
@@ -191,12 +229,32 @@ function turnText(deg) {
   return `Turn it ${Math.abs(r)}° ${r > 0 ? 'clockwise' : 'counterclockwise'}`;
 }
 
+// A light tap you can feel. Android browsers have navigator.vibrate; Safari on
+// iOS 18+ gives a haptic tick when a switch-style checkbox is toggled.
+function haptic() {
+  if (!coarse.matches) return;
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    label.setAttribute('aria-hidden', 'true');
+    label.style.display = 'none';
+    label.append(input);
+    document.head.append(label);
+    label.click();
+    label.remove();
+  } catch (_) {}
+}
+
 const root = document.getElementById('puzzles');
 const sections = new Map();
 fetch('puzzles.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(data => {
     root.replaceChildren(...data.puzzles.map(Puzzle));
+    root.removeAttribute('aria-busy');
     if (data.updated) {
       const d = new Date(data.updated + 'T12:00:00');
       document.getElementById('updated').textContent =
@@ -205,6 +263,7 @@ fetch('puzzles.json')
     openFromHash();
   })
   .catch(() => {
+    root.removeAttribute('aria-busy');
     root.replaceChildren(h('p', { className: 'status',
       textContent: 'The puzzles didn’t load. Check your connection and reload the page.' }));
   });
@@ -260,41 +319,78 @@ function Viewer(p, pi) {
   const showAll = h('button', { type: 'button', className: 'linkbtn', textContent: 'Show all', hidden: true });
   const count = h('p', { className: 'count' }, h('b', { textContent: items.length }), ` of ${ph.shapes_found} shapes matched`);
 
+  const box = View('On the box', 'Box picture with the matched spots', base + p.box, p.box_size, items, 'art_outline', 'box');
+  const table = View('On your table', 'Photo of the loose pieces', base + ph.photo, ph.photo_size, items, 'photo_outline', 'table');
+  const views = h('div', { className: 'views' }, box.el, table.el);
+
+  // Dock: piece strip + what to do with the selected piece
   const strip = h('div', { className: 'strip', role: 'toolbar', ariaLabel: 'Matched pieces' });
   const chip = new Map();
   items.forEach(it => {
     const b = h('button', { type: 'button', className: 'piece', ariaLabel: `Piece ${it.n}`, ariaPressed: 'false' },
       h('img', { src: base + it.thumb, width: it.thumb_size[0], height: it.thumb_size[1], alt: '', loading: 'lazy', decoding: 'async' }),
       h('span', { textContent: it.n, ariaHidden: 'true' }));
-    b.onclick = () => select(sel === it.n ? null : it.n, { scroll: true });
+    b.onclick = () => select(sel === it.n ? null : it.n, { scroll: true, feel: true });
     strip.append(b);
     chip.set(it.n, b);
   });
-
-  const box = View('On the box', 'Box picture with the matched spots', base + p.box, p.box_size, items, 'art_outline', 'box');
-  const table = View('On your table', 'Photo of the loose pieces', base + ph.photo, ph.photo_size, items, 'photo_outline', 'table');
-
   const turnImg = h('img', { alt: '' });
   const turnbox = h('button', { type: 'button', className: 'turnbox', ariaLabel: 'Show the turn again', disabled: true }, turnImg);
   const title = h('strong'), sub = h('span', { className: 'sub' });
+  const slide = h('div', { className: 'slide' }, turnbox, h('div', { className: 'msg', ariaLive: 'polite' }, title, sub));
   const prev = h('button', { type: 'button', className: 'nav', ariaLabel: 'Previous piece', textContent: '‹' });
   const next = h('button', { type: 'button', className: 'nav', ariaLabel: 'Next piece', textContent: '›' });
-  const sheet = h('div', { className: 'sheet' }, turnbox, h('div', { className: 'msg', ariaLive: 'polite' }, title, sub), prev, next);
+  const turnrow = h('div', { className: 'turnrow' }, slide, prev, next);
+  const dock = h('div', { className: 'dock' }, strip, turnrow);
 
-  const el = h('div', {},
-    h('div', { className: 'countline' }, count, showAll),
-    strip, h('div', { className: 'views' }, box.el, table.el), sheet);
-
+  const el = h('div', {}, h('div', { className: 'countline' }, count, showAll), views, dock);
   const api = { el, select, step };
-  function step(d) {
+
+  function step(d, opts = {}) {
     const i = sel == null ? (d > 0 ? -1 : 0) : order.indexOf(sel);
-    select(order[(i + d + order.length) % order.length], { scroll: true });
+    select(order[(i + d + order.length) % order.length], { scroll: true, feel: true, ...opts });
   }
   prev.onclick = () => step(-1);
   next.onclick = () => step(1);
   showAll.onclick = () => select(null);
-  box.onPick = table.onPick = n => select(n);
-  turnbox.onclick = () => sel && spin(byN.get(sel));
+  box.onPick = table.onPick = n => select(n, { feel: true });
+  turnbox.onclick = () => { if (sel) { haptic(); spin(byN.get(sel)); } };
+
+  // Swipe the bottom row left/right for the next/previous piece. The arrows do the
+  // same; touches that start at the screen edge are left to the system back gesture.
+  let sx = null, sy = 0, st = 0, dx = 0, crossed = false, swipedAt = 0;
+  const THRESH = 56;
+  turnrow.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || e.clientX < 24 || e.clientX > innerWidth - 24) return;
+    sx = e.clientX; sy = e.clientY; st = performance.now(); dx = 0; crossed = false;
+  });
+  turnrow.addEventListener('pointermove', e => {
+    if (sx == null) return;
+    dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { endSwipe(true); return; }
+    if (Math.abs(dx) < 6) return;
+    swipedAt = performance.now();
+    slide.classList.add('dragging');
+    slide.style.transform = `translateX(${dx * 0.55}px)`;
+    slide.style.opacity = String(1 - Math.min(Math.abs(dx) / 260, 0.5));
+    if (!crossed && Math.abs(dx) > THRESH) { crossed = true; haptic(); }
+    if (crossed && Math.abs(dx) < THRESH) crossed = false;
+  });
+  const endSwipe = (cancel = false) => {
+    if (sx == null) return;
+    const v = Math.abs(dx) / Math.max(1, performance.now() - st);
+    const go = !cancel && (Math.abs(dx) > THRESH || (Math.abs(dx) > 28 && v > 0.45));
+    sx = null;
+    slide.classList.remove('dragging');
+    slide.style.transform = '';
+    slide.style.opacity = '';
+    if (go) step(dx < 0 ? 1 : -1, { from: dx < 0 ? 1 : -1, feel: !crossed });
+  };
+  turnrow.addEventListener('pointerup', () => endSwipe());
+  turnrow.addEventListener('pointercancel', () => endSwipe(true));
+  // A swipe that ends on a button must not also count as a tap on it.
+  turnrow.addEventListener('click', e => { if (performance.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 
   function spin(it) {
     turnImg.src = base + it.thumb;
@@ -305,9 +401,21 @@ function Viewer(p, pi) {
     turnImg.style.transform = `rotate(${it.rotation_deg}deg)`;
   }
 
-  function select(n, { scroll = false } = {}) {
+  function enter(from) {   // new piece slides in from the side the swipe came from
+    if (!from || reduceMotion.matches) return;
+    slide.classList.add('dragging');
+    slide.style.transform = `translateX(${from * 36}px)`;
+    slide.style.opacity = '0';
+    void slide.offsetWidth;
+    slide.classList.remove('dragging');
+    slide.style.transform = '';
+    slide.style.opacity = '';
+  }
+
+  function select(n, { scroll = false, feel = false, from = 0 } = {}) {
     sel = n;
     active = api;
+    if (feel) haptic();
     box.select(n); table.select(n);
     chip.forEach((b, k) => b.setAttribute('aria-pressed', String(k === n)));
     showAll.hidden = n == null;
@@ -316,19 +424,20 @@ function Viewer(p, pi) {
       turnbox.disabled = true;
       turnImg.removeAttribute('src');
       title.textContent = 'Pick a piece';
-      sub.textContent = 'Tap one above.';
+      sub.textContent = 'Tap one above or swipe';
       return;
     }
     const it = byN.get(n), b = chip.get(n);
     turnbox.disabled = false;
     title.textContent = turnText(it.rotation_deg);
     sub.textContent = `Piece ${n}, ${it.confidence} confidence` + (it.in_group ? ', in a group' : '');
+    enter(from);
     spin(it);
     const behavior = reduceMotion.matches ? 'auto' : 'smooth';
     strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, behavior });
-    if (scroll && innerWidth < 900) {
-      const top = strip.getBoundingClientRect().top;
-      if (top < 0 || top > innerHeight * 0.35) strip.scrollIntoView({ block: 'start', behavior });
+    if (scroll) {   // bring both pictures into view above the dock
+      const r = views.getBoundingClientRect(), dockTop = dock.getBoundingClientRect().top;
+      if (r.top < 0 || r.bottom > dockTop + 4) views.scrollIntoView({ block: 'start', behavior });
     }
   }
   // Start with nothing selected, without wiping a deep link that is about to be opened.
@@ -340,7 +449,7 @@ function Viewer(p, pi) {
 
 function View(label, desc, src, [W, H], items, key, kind) {
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': desc });
-  s('image', { href: src, width: W, height: H }, svg);
+  const img = s('image', { href: src, width: W, height: H }, svg);
   const layer = s('g', { class: 'marks' }, svg);
   const shapes = new Map();
   const api = { onPick() {} };
@@ -357,6 +466,7 @@ function View(label, desc, src, [W, H], items, key, kind) {
   });
   svg.addEventListener('click', () => api.onPick(null));
   api.el = h('figure', { className: 'view ' + kind }, svg, h('figcaption', { textContent: label }));
+  img.addEventListener('load', () => api.el.classList.add('ready'), { once: true });
 
   const size = () => [svg.clientWidth || 400, svg.clientHeight || 300];
   let vb = [0, 0, W, H], anim = 0, target = null;

@@ -26,6 +26,19 @@ python build_site.py      # runs the matcher, writes site/puzzles.json + images
 git push                  # pushing to main publishes site/ via .github/workflows/pages.yml
 ```
 
+### Design notes
+
+The site follows these skills (read, not vendored):
+[frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) (look and type taken from the puzzle box),
+[mobile-responsive-ux](https://github.com/jacob-balslev/skills) and
+[mobile-design / touch psychology](https://github.com/davila7/claude-code-templates) (thumb zone, gestures with visible
+alternatives, haptics), [platform-design-skills](https://github.com/ehmo/platform-design-skills) (Apple HIG + web rules:
+safe areas, skeleton loading, never block the back swipe), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+and Vercel's [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) (accessibility checklist).
+
+On a phone: every control sits in the bottom dock; swipe the dock left/right to step through pieces (the arrows do the
+same); "Add to Home Screen" opens it full-screen like an app.
+
 ## Run it on the command line
 
 ```bash
