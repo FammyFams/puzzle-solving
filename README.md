@@ -36,8 +36,9 @@ alternatives, haptics), [platform-design-skills](https://github.com/ehmo/platfor
 safe areas, skeleton loading, never block the back swipe), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
 and Vercel's [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) (accessibility checklist).
 
-On a phone: every control sits in the bottom dock; swipe the dock left/right to step through pieces (the arrows do the
-same); "Add to Home Screen" opens it full-screen like an app.
+On a phone it is one screen with no scrolling: title bar, the two pictures, and a bar along the bottom edge with the
+pieces and the turn hint. Swipe that bar left/right to step through pieces (the arrows do the same). The ⓘ button
+opens the details. "Add to Home Screen" opens it full-screen like an app.
 
 ## Run it on the command line
 

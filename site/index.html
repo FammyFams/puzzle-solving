@@ -22,75 +22,65 @@
   :root {
     --bg: #e7efe9; --surface: #f7faf7; --text: #14231d; --muted: #4b5e56; --line: #c4d4ca;
     --link: #1d6b62; --ring: #1d6b62; --chip: #d9e6dd; --chip-hover: #cbdcd1; --skeleton: #d3e0d7;
-    --shadow: rgb(20 35 29 / .22);
     --lid: #1e2d28; --lid-stripe: #253832; --lid-text: #f1e6cf; --lid-muted: #c2c9b8;
     --hl: #ffd84d;
     --serif: "Young Serif", Georgia, serif;
     --sans: "Figtree", system-ui, -apple-system, sans-serif;
-    --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --gutter: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --inline: max(var(--gutter), calc((100% - 1400px) / 2));
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
       --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
-      --shadow: rgb(0 0 0 / .55);
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #17231f; --surface: #1f2e29; --text: #f1e6cf; --muted: #b2bdb0; --line: #31463e;
     --link: #7fd3cc; --ring: #ffd84d; --chip: #283c35; --chip-hover: #30473f; --skeleton: #24352f;
-    --shadow: rgb(0 0 0 / .55);
     color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+  html { -webkit-text-size-adjust: 100%; height: 100%; }
+  /* One screen, no page scroll: bar on top, pictures in the middle, controls at the bottom. */
+  body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+         background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
   button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   a { color: var(--link); }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 var(--gutter); }
-  .skip { position: absolute; left: 12px; top: -60px; padding: 8px 12px; border-radius: 8px;
-          background: var(--surface); color: var(--text); z-index: 10; }
-  .skip:focus { top: calc(12px + env(safe-area-inset-top)); }
+  .app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 
-  /* The box lid. Extends under the status bar when added to the home screen. */
-  .lid { background: repeating-linear-gradient(90deg, var(--lid) 0 22px, var(--lid-stripe) 22px 44px);
-         color: var(--lid-text); padding: calc(26px + env(safe-area-inset-top)) 0 22px; }
-  .lid h1 { font: 400 clamp(34px, 9vw, 56px)/1.05 var(--serif); margin: 0 0 8px; text-wrap: balance; }
-  .lid p { margin: 0; color: var(--lid-muted); max-width: 34em; font-size: 17px; text-wrap: pretty; }
+  /* Top bar: the box lid */
+  .bar { flex: none; display: flex; align-items: center; gap: 8px;
+         padding: calc(6px + env(safe-area-inset-top)) var(--inline) 6px;
+         background: repeating-linear-gradient(90deg, var(--lid) 0 22px, var(--lid-stripe) 22px 44px); color: var(--lid-text); }
+  .titles { flex: 1; min-width: 0; }
+  .bar h1 { margin: 0; font: 400 20px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar p { margin: 0; font-size: 13px; line-height: 1.3; color: var(--lid-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iconbtn { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+             display: grid; place-items: center; background: rgb(241 230 207 / .12); color: var(--lid-text); }
+  .iconbtn:active { transform: scale(.94); }
+  @media (hover: hover) { .iconbtn:hover { background: rgb(241 230 207 / .2); } }
 
-  .puzzle { padding-top: 22px; }
-  .puzzle h2 { font: 400 26px/1.15 var(--serif); margin: 0 0 4px; text-wrap: balance; }
-  .meta { margin: 0; color: var(--muted); max-width: 40em; }
-  .tabs { display: flex; gap: 8px; margin: 14px 0 0; }
-  .tabs button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
-
-  .countline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 8px; min-height: 44px; }
-  .count { margin: 0; color: var(--muted); }
-  .count b { color: var(--text); font-variant-numeric: tabular-nums; }
-  .linkbtn { min-height: 44px; border: 0; background: none; padding: 0 2px; color: var(--link); font-weight: 700; cursor: pointer; }
-  .linkbtn[hidden] { display: none; }
-  @media (hover: hover) { .linkbtn:hover { text-decoration: underline; } .tabs button:hover { background: var(--chip); } }
-
-  /* The two pictures */
-  .views { display: grid; gap: 8px; grid-template-columns: 1fr; scroll-margin-top: calc(8px + env(safe-area-inset-top)); }
-  .view { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: var(--skeleton); }
-  .view svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: manipulation;
+  /* The two pictures share the space that is left */
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 6px; padding: 6px var(--inline); }
+  .view { position: relative; min-height: 0; margin: 0; border-radius: 12px; overflow: hidden; background: var(--skeleton); }
+  .view svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation;
               user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  .views .view.table svg { aspect-ratio: 2 / 1; }
   .view image { opacity: 0; transition: opacity .35s ease-out; }
   .view.ready { background: #000; }
   .view.ready image { opacity: 1; }
-  @media (min-width: 900px) {
-    .views { grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: start; }
-    .views .view.table svg { aspect-ratio: 16 / 10; }
-  }
   .view figcaption { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 999px;
                      background: rgb(0 0 0 / .6); color: #fff; font-size: 13px; pointer-events: none; }
+  .zoomout { position: absolute; right: 8px; top: 8px; z-index: 1; min-height: 32px; padding: 0 12px; border: 0;
+             border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .zoomout::before { content: ""; position: absolute; inset: -8px -6px; }   /* 48px tall hit area */
+  .zoomout[hidden] { display: none; }
+  .zoomout:active { transform: scale(.95); }
+  .view .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); }
   .mark { transition: opacity .2s; }
   .mark .halo { fill: none; stroke: rgb(0 0 0 / .55); stroke-width: 4.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .mark .line { fill: transparent; stroke: rgb(255 246 228 / .9); stroke-width: 1.75; vector-effect: non-scaling-stroke;
@@ -103,35 +93,40 @@
   .mark.on .halo { stroke-width: 7; }
   .mark.on .line { stroke: var(--hl); stroke-width: 3; fill: rgb(255 216 77 / .14); }
 
-  /* The dock: everything you tap lives here, in thumb reach. */
-  .dock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 3; margin-top: 10px;
-          background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 8px 8px 6px;
-          box-shadow: 0 10px 32px var(--shadow); }
-  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity;
+  /* Controls: a flat bar fixed to the bottom edge, in thumb reach */
+  .dock { flex: none; background: var(--surface); border-top: 1px solid var(--line);
+          padding: 8px var(--inline) calc(6px + env(safe-area-inset-bottom)); }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 0 8px; scroll-snap-type: x proximity;
            overscroll-behavior-x: contain; scrollbar-width: none;
            mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
   .strip::-webkit-scrollbar { display: none; }
-  .piece { position: relative; flex: none; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 14px;
+  .piece { position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px;
            background: var(--chip); display: grid; place-items: center; cursor: pointer; scroll-snap-align: center;
            transition: background-color .15s, box-shadow .15s, transform .1s; }
-  .piece img { max-width: 48px; max-height: 48px; width: auto; height: auto; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
-  .piece span { position: absolute; right: 5px; bottom: 2px; font-size: 11px; font-weight: 700; color: var(--muted);
+  .piece img { max-width: 44px; max-height: 44px; width: auto; height: auto; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
+  .piece span { position: absolute; right: 4px; bottom: 1px; font-size: 11px; font-weight: 700; color: var(--muted);
                 font-variant-numeric: tabular-nums; }
   .piece[aria-pressed="true"] { background: var(--bg); box-shadow: inset 0 0 0 3px var(--ring); }
   .piece:active { transform: scale(.94); }
+  .piece.skel { pointer-events: none; }
   @media (hover: hover) { .piece:hover { background: var(--chip-hover); } .piece[aria-pressed="true"]:hover { background: var(--bg); } }
 
-  .turnrow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px;
-             touch-action: pan-y; }
+  .turnrow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; touch-action: pan-y; }
   .turnrow .slide { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
                     transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s; }
   .turnrow .slide.dragging { transition: none; }
-  .turnbox { flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip);
+  .turnbox { flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: var(--chip);
              display: grid; place-items: center; cursor: pointer; overflow: hidden; transition: transform .1s; }
   .turnbox:active:not(:disabled) { transform: scale(.94); }
   .turnbox:disabled { background: transparent; border: 1.5px dashed var(--line); cursor: default; }
-  .turnbox img { max-width: 44px; max-height: 44px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
-  .msg { flex: 1; min-width: 0; }
+  .turnbox img { max-width: 40px; max-height: 40px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
+  .msg { flex: 1; min-width: 0; overflow-wrap: break-word; }
+  @media (max-width: 359px) {   /* small phones: make room for "counterclockwise" */
+    .turnrow, .turnrow .slide { gap: 6px; }
+    .turnbox { width: 44px; height: 44px; }
+    .turnbox img { max-width: 34px; max-height: 34px; }
+    .msg strong { font-size: 15px; }
+  }
   .msg strong { display: block; font-size: 17px; line-height: 1.25; text-wrap: balance; }
   .msg .sub { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nav { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--chip);
@@ -139,73 +134,94 @@
   .nav:active { transform: scale(.92); }
   @media (hover: hover) { .nav:hover { background: var(--chip-hover); } }
 
-  /* Phone held sideways: pictures side by side, dock in one row. */
+  /* Wide screens and phones held sideways: pictures side by side */
+  @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+    .stage { grid-template-rows: 1fr; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+  }
   @media (orientation: landscape) and (max-height: 520px) {
-    .lid { padding-bottom: 14px; }
-    .views { grid-template-columns: 1fr 1fr; }
-    .view svg, .views .view.table svg { aspect-ratio: 16 / 9; }
-    .dock { display: flex; align-items: center; gap: 10px; }
-    .strip { flex: 1; min-width: 0; padding-bottom: 2px; }
+    .bar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
+    .bar p { display: none; }
+    .dock { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+    .strip { flex: 1; min-width: 0; padding-bottom: 0; }
     .turnrow { flex: 1; min-width: 0; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 10px; }
   }
 
-  /* Loading placeholders in the shape of the page */
-  .skel { background: var(--skeleton); border-radius: 10px; }
+  /* Loading placeholders */
+  .skel { background: var(--skeleton); }
   @media (prefers-reduced-motion: no-preference) {
-    .skel { animation: pulse 1.4s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .55; } }
+    .skel, .view:not(.ready) { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .6; } }
   }
 
-  .about { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .about summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
-  .about ol { padding-left: 22px; margin: 4px 0 12px; max-width: 42em; }
-  .about li { margin: 6px 0; }
-  .about p { color: var(--muted); max-width: 42em; margin: 0 0 12px; }
-  footer { margin: 24px 0 calc(32px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
-  .status { color: var(--muted); padding: 24px 0; }
+  /* About: a sheet that slides up from the bottom */
+  dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: min(100%, 640px); max-width: 100%; max-height: 85dvh;
+                 border: 0; border-radius: 20px 20px 0 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+                 background: var(--surface); color: var(--text); overflow: auto; overscroll-behavior: contain; }
+  dialog.sheet::backdrop { background: rgb(0 0 0 / .45); }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.sheet[open] { animation: rise .28s cubic-bezier(.2,.8,.2,1); }
+    @keyframes rise { from { transform: translateY(100%); } }
+  }
+  .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 14px 0 8px; background: var(--surface); }
+  .sheet-head h2 { flex: 1; margin: 0; font: 400 22px/1.2 var(--serif); }
+  .sheet-head .iconbtn { background: var(--chip); color: var(--text); }
+  .sheet h3 { font-size: 16px; margin: 20px 0 6px; }
+  .sheet p, .sheet li { color: var(--muted); }
+  .sheet p { margin: 0 0 10px; }
+  .sheet ol { padding-left: 22px; margin: 0 0 10px; }
+  .sheet li { margin: 4px 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .choices button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+  .choices button[aria-current="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
+  .sheet .fine { font-size: 14px; margin-top: 18px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#puzzles">Skip to the puzzles</a>
-<header class="lid">
-  <div class="wrap">
-    <h1>Puzzle Solving</h1>
-    <p>Tap a piece to see where it goes on the box and which way to turn it.</p>
-  </div>
-</header>
+<div class="app">
+  <header class="bar">
+    <div class="titles">
+      <h1 id="ptitle">Puzzle Solving</h1>
+      <p id="psub">Loading…</p>
+    </div>
+    <button type="button" class="iconbtn" id="infobtn" aria-label="About this puzzle" aria-haspopup="dialog">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
 
-<main id="puzzles" class="wrap" tabindex="-1" aria-busy="true">
-  <div class="puzzle" aria-hidden="true">
-    <div class="skel" style="height:30px;width:70%;margin-bottom:10px"></div>
-    <div class="skel" style="height:18px;width:90%;margin-bottom:22px"></div>
-    <div class="skel" style="aspect-ratio:16/10;margin-bottom:8px"></div>
-    <div class="skel" style="aspect-ratio:2/1"></div>
-  </div>
-</main>
+  <main class="stage" id="stage" aria-busy="true">
+    <figure class="view"></figure>
+    <figure class="view"></figure>
+  </main>
 
-<div class="wrap">
-  <details class="about">
-    <summary>How the matching works</summary>
-    <ol>
-      <li>The printed puzzle is found on the box photo, along with the area pieces can go.</li>
-      <li>Pieces are cut out of the table photo by their color against the dark table.</li>
-      <li>Thousands of small details are found in both pictures and paired up.</li>
-      <li>Each piece goes where most of its details agree, at the rotation and size they agree on.
-          Pieces touching each other can be matched in parts.</li>
-      <li>A match is dropped if it lands off the puzzle or its size doesn’t fit the other pieces.</li>
-    </ol>
-    <p>The matches are automatic and not checked by hand. High confidence means many details agree;
-       medium matches are wrong more often. Plain pieces of water or rock usually aren’t matched yet.</p>
-  </details>
-  <footer><span id="updated"></span>Code on <a href="https://github.com/FammyFams/puzzle-solving">GitHub</a></footer>
+  <div class="dock" id="dock">
+    <div class="strip" aria-hidden="true">
+      <span class="piece skel"></span><span class="piece skel"></span><span class="piece skel"></span>
+      <span class="piece skel"></span><span class="piece skel"></span><span class="piece skel"></span>
+    </div>
+    <div class="turnrow"><div class="slide"><span class="turnbox skel"></span><div class="msg"><strong>Loading…</strong></div></div></div>
+  </div>
 </div>
+
+<dialog class="sheet" id="about" aria-labelledby="about-title">
+  <div class="sheet-head">
+    <h2 id="about-title">Puzzle Solving</h2>
+    <button type="button" class="iconbtn" id="closeabout" aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div id="about-body"></div>
+</dialog>
 
 <script>
 const SVG = 'http://www.w3.org/2000/svg';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
-let active = null;   // the viewer the arrow keys control
+const $ = id => document.getElementById(id);
+const stage = $('stage'), dock = $('dock'), about = $('about');
+let data = null, current = null;   // current = { p, pi, viewer }
 
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -248,89 +264,106 @@ function haptic() {
   } catch (_) {}
 }
 
-const root = document.getElementById('puzzles');
-const sections = new Map();
 fetch('puzzles.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(data => {
-    root.replaceChildren(...data.puzzles.map(Puzzle));
-    root.removeAttribute('aria-busy');
-    if (data.updated) {
-      const d = new Date(data.updated + 'T12:00:00');
-      document.getElementById('updated').textContent =
-        'Updated ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(d) + '. ';
-    }
-    openFromHash();
-  })
+  .then(d => { data = d; route(); })
   .catch(() => {
-    root.removeAttribute('aria-busy');
-    root.replaceChildren(h('p', { className: 'status',
-      textContent: 'The puzzles didn’t load. Check your connection and reload the page.' }));
+    stage.removeAttribute('aria-busy');
+    $('psub').textContent = 'Couldn’t load';
+    stage.replaceChildren(h('figure', { className: 'view' }, h('p', { className: 'note',
+      textContent: 'The puzzles didn’t load. Check your connection and reload the page.' })));
+    dock.hidden = true;
   });
 
 // Deep links: #<puzzle>/<photo>/<piece>, e.g. #summer-day-on-the-river/1/5
-function openFromHash() {
+function route() {
+  if (!data) return;
   const [slug, photo, piece] = decodeURIComponent(location.hash.slice(1)).split('/');
-  const sec = sections.get(slug);
-  if (!sec) return;
-  sec.show(Math.max(0, (+photo || 1) - 1), +piece || null);
+  const p = data.puzzles.find(x => x.slug === slug) || data.puzzles[0];
+  open(p, Math.min(Math.max(0, (+photo || 1) - 1), p.photos.length - 1), +piece || null);
 }
-addEventListener('hashchange', openFromHash);
-addEventListener('keydown', e => {
-  if (!active || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.key === 'ArrowRight') { active.step(1); e.preventDefault(); }
-  else if (e.key === 'ArrowLeft') { active.step(-1); e.preventDefault(); }
-  else if (e.key === 'Escape') active.select(null);
-});
+addEventListener('hashchange', route);
 
-function Puzzle(p) {
-  const meta = [`${p.maker}, ${p.pieces} pieces.`, p.note].filter(Boolean).join(' ');
-  const sec = h('section', { className: 'puzzle', id: p.slug },
-    h('h2', { textContent: p.title }), h('p', { className: 'meta', textContent: meta }));
-  const tabs = h('div', { className: 'tabs', role: 'tablist', ariaLabel: 'Photos' });
-  const body = h('div');
-  if (p.photos.length > 1) sec.append(tabs);
-  sec.append(body);
-  let viewer = null, shown = -1;
-  sec.show = (i, piece = null) => {
-    if (i !== shown) {
-      shown = i;
-      [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
-      viewer = Viewer(p, i);
-      body.replaceChildren(viewer.el);
-    }
-    if (piece) viewer.select(piece, { scroll: true });
-  };
-  p.photos.forEach((_, i) => {
-    const b = h('button', { type: 'button', role: 'tab', textContent: `Photo ${i + 1}` });
-    b.onclick = () => sec.show(i);
-    tabs.append(b);
-  });
-  sections.set(p.slug, sec);
-  sec.show(0);
-  return sec;
+function open(p, pi, piece = null) {
+  if (!current || current.p !== p || current.pi !== pi) {
+    const viewer = Viewer(p, pi);
+    current = { p, pi, viewer };
+    stage.replaceChildren(...viewer.stageNodes);
+    stage.removeAttribute('aria-busy');
+    dock.replaceChildren(...viewer.dockNodes);
+    const ph = p.photos[pi];
+    $('ptitle').textContent = p.title;
+    $('psub').textContent = `${ph.placements.length} of ${ph.shapes_found} shapes matched` + (p.photos.length > 1 ? `, photo ${pi + 1}` : '');
+    document.title = `${p.title} – Puzzle Solving`;
+  }
+  if (piece) current.viewer.select(piece);
 }
+
+// ---- About sheet ----
+$('infobtn').onclick = () => { renderAbout(); about.showModal(); };
+$('closeabout').onclick = () => about.close();
+about.addEventListener('click', e => { if (e.target === about) about.close(); });   // tap outside the sheet
+function renderAbout() {
+  const { p, pi } = current || { p: data?.puzzles[0], pi: 0 };
+  const body = [];
+  body.push(h('p', { textContent: 'Tap a piece at the bottom, or on either picture, to see where it goes on the box and which way to turn it. Swipe the bottom row to step through the pieces.' }));
+  if (p) {
+    body.push(h('h3', { textContent: p.title }),
+      h('p', { textContent: [`${p.maker}, ${p.pieces} pieces.`, p.note].filter(Boolean).join(' ') }));
+    if (p.photos.length > 1) {
+      body.push(h('div', { className: 'choices' }, ...p.photos.map((ph, i) => {
+        const b = h('button', { type: 'button', textContent: `Photo ${i + 1}`, ariaCurrent: String(i === pi) });
+        b.onclick = () => { about.close(); open(p, i); };
+        return b;
+      })));
+    }
+  }
+  if (data && data.puzzles.length > 1) {
+    body.push(h('h3', { textContent: 'Other puzzles' }), h('div', { className: 'choices' }, ...data.puzzles.map(q => {
+      const b = h('button', { type: 'button', textContent: q.title, ariaCurrent: String(q === p) });
+      b.onclick = () => { about.close(); open(q, 0); };
+      return b;
+    })));
+  }
+  body.push(h('h3', { textContent: 'How the matching works' }),
+    h('ol', {},
+      h('li', { textContent: 'The printed puzzle is found on the box photo, along with the area pieces can go.' }),
+      h('li', { textContent: 'Pieces are cut out of the table photo by their color against the dark table.' }),
+      h('li', { textContent: 'Thousands of small details are found in both pictures and paired up.' }),
+      h('li', { textContent: 'Each piece goes where most of its details agree, at the rotation and size they agree on. Pieces touching each other can be matched in parts.' }),
+      h('li', { textContent: 'A match is dropped if it lands off the puzzle or its size doesn’t fit the other pieces.' })),
+    h('p', { textContent: 'The matches are automatic and not checked by hand. High confidence means many details agree; medium matches are wrong more often. Plain pieces of water or rock usually aren’t matched yet.' }));
+  const fine = h('p', { className: 'fine' });
+  if (data?.updated) fine.append('Updated ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(data.updated + 'T12:00:00')) + '. ');
+  fine.append('Code on ', h('a', { href: 'https://github.com/FammyFams/puzzle-solving', textContent: 'GitHub' }), '.');
+  body.push(fine);
+  $('about-body').replaceChildren(...body);
+}
+
+addEventListener('keydown', e => {
+  if (!current || about.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') { current.viewer.step(1); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { current.viewer.step(-1); e.preventDefault(); }
+  else if (e.key === 'Escape') current.viewer.select(null);
+});
 
 function Viewer(p, pi) {
   const ph = p.photos[pi], base = `puzzles/${p.slug}/`, items = ph.placements;
   const byN = new Map(items.map(it => [it.n, it])), order = items.map(it => it.n);
   let sel = null;
 
-  const showAll = h('button', { type: 'button', className: 'linkbtn', textContent: 'Show all', hidden: true });
-  const count = h('p', { className: 'count' }, h('b', { textContent: items.length }), ` of ${ph.shapes_found} shapes matched`);
-
   const box = View('On the box', 'Box picture with the matched spots', base + p.box, p.box_size, items, 'art_outline', 'box');
+  const showAllBtn = h('button', { type: 'button', className: 'zoomout', textContent: 'Show all', hidden: true });
+  box.el.append(showAllBtn);
   const table = View('On your table', 'Photo of the loose pieces', base + ph.photo, ph.photo_size, items, 'photo_outline', 'table');
-  const views = h('div', { className: 'views' }, box.el, table.el);
 
-  // Dock: piece strip + what to do with the selected piece
   const strip = h('div', { className: 'strip', role: 'toolbar', ariaLabel: 'Matched pieces' });
   const chip = new Map();
   items.forEach(it => {
     const b = h('button', { type: 'button', className: 'piece', ariaLabel: `Piece ${it.n}`, ariaPressed: 'false' },
-      h('img', { src: base + it.thumb, width: it.thumb_size[0], height: it.thumb_size[1], alt: '', loading: 'lazy', decoding: 'async' }),
+      h('img', { src: base + it.thumb, width: it.thumb_size[0], height: it.thumb_size[1], alt: '', decoding: 'async' }),
       h('span', { textContent: it.n, ariaHidden: 'true' }));
-    b.onclick = () => select(sel === it.n ? null : it.n, { scroll: true, feel: true });
+    b.onclick = () => select(sel === it.n ? null : it.n, { feel: true });
     strip.append(b);
     chip.set(it.n, b);
   });
@@ -341,18 +374,14 @@ function Viewer(p, pi) {
   const prev = h('button', { type: 'button', className: 'nav', ariaLabel: 'Previous piece', textContent: '‹' });
   const next = h('button', { type: 'button', className: 'nav', ariaLabel: 'Next piece', textContent: '›' });
   const turnrow = h('div', { className: 'turnrow' }, slide, prev, next);
-  const dock = h('div', { className: 'dock' }, strip, turnrow);
-
-  const el = h('div', {}, h('div', { className: 'countline' }, count, showAll), views, dock);
-  const api = { el, select, step };
 
   function step(d, opts = {}) {
     const i = sel == null ? (d > 0 ? -1 : 0) : order.indexOf(sel);
-    select(order[(i + d + order.length) % order.length], { scroll: true, feel: true, ...opts });
+    select(order[(i + d + order.length) % order.length], { feel: true, ...opts });
   }
   prev.onclick = () => step(-1);
   next.onclick = () => step(1);
-  showAll.onclick = () => select(null);
+  showAllBtn.onclick = () => select(null);
   box.onPick = table.onPick = n => select(n, { feel: true });
   turnbox.onclick = () => { if (sel) { haptic(); spin(byN.get(sel)); } };
 
@@ -400,8 +429,7 @@ function Viewer(p, pi) {
     if (!reduceMotion.matches) turnImg.style.transition = 'transform .8s cubic-bezier(.3,.7,.2,1) .2s';
     turnImg.style.transform = `rotate(${it.rotation_deg}deg)`;
   }
-
-  function enter(from) {   // new piece slides in from the side the swipe came from
+  function enter(from) {   // the new piece slides in from the side the swipe came from
     if (!from || reduceMotion.matches) return;
     slide.classList.add('dragging');
     slide.style.transform = `translateX(${from * 36}px)`;
@@ -412,13 +440,12 @@ function Viewer(p, pi) {
     slide.style.opacity = '';
   }
 
-  function select(n, { scroll = false, feel = false, from = 0 } = {}) {
+  function select(n, { feel = false, from = 0 } = {}) {
     sel = n;
-    active = api;
     if (feel) haptic();
     box.select(n); table.select(n);
     chip.forEach((b, k) => b.setAttribute('aria-pressed', String(k === n)));
-    showAll.hidden = n == null;
+    showAllBtn.hidden = n == null;
     history.replaceState(null, '', n == null ? location.pathname + location.search : `#${p.slug}/${pi + 1}/${n}`);
     if (n == null) {
       turnbox.disabled = true;
@@ -433,18 +460,13 @@ function Viewer(p, pi) {
     sub.textContent = `Piece ${n}, ${it.confidence} confidence` + (it.in_group ? ', in a group' : '');
     enter(from);
     spin(it);
-    const behavior = reduceMotion.matches ? 'auto' : 'smooth';
-    strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, behavior });
-    if (scroll) {   // bring both pictures into view above the dock
-      const r = views.getBoundingClientRect(), dockTop = dock.getBoundingClientRect().top;
-      if (r.top < 0 || r.bottom > dockTop + 4) views.scrollIntoView({ block: 'start', behavior });
-    }
+    strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
   // Start with nothing selected, without wiping a deep link that is about to be opened.
   const hash = location.hash;
   select(null);
   if (hash) history.replaceState(null, '', hash);
-  return api;
+  return { stageNodes: [box.el, table.el], dockNodes: [strip, turnrow], select, step };
 }
 
 function View(label, desc, src, [W, H], items, key, kind) {
@@ -470,6 +492,10 @@ function View(label, desc, src, [W, H], items, key, kind) {
 
   const size = () => [svg.clientWidth || 400, svg.clientHeight || 300];
   let vb = [0, 0, W, H], anim = 0, target = null;
+  const full = () => {   // whole picture, centred in whatever shape the frame has
+    const [cw, ch] = size(), A = cw / ch;
+    return W / H > A ? [0, (H - W / A) / 2, W, W / A] : [(W - H * A) / 2, 0, H * A, H];
+  };
   function setVB(v) {
     vb = v;
     svg.setAttribute('viewBox', v.join(' '));
@@ -493,12 +519,12 @@ function View(label, desc, src, [W, H], items, key, kind) {
     };
     requestAnimationFrame(frame);
   }
-  new ResizeObserver(() => { anim++; setVB(target ? fit(target) : [0, 0, W, H]); }).observe(svg);
+  new ResizeObserver(() => { anim++; setVB(target ? fit(target) : full()); }).observe(svg);
 
   api.select = n => {
     svg.classList.toggle('sel', n != null);
     shapes.forEach((sh, k) => sh.g.classList.toggle('on', k === n));
-    if (n == null) { target = null; return animateTo([0, 0, W, H]); }
+    if (n == null) { target = null; return animateTo(full()); }
     const sh = shapes.get(n);
     layer.appendChild(sh.g);   // draw the selected piece on top
     target = sh.box;
