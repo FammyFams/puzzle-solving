@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle Solving</title>
+<meta name="description" content="Photos of loose jigsaw pieces, matched to where they go on the box picture.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f5f4ef; --surface: #ffffff; --text: #1c1c1a; --muted: #5d5c57; --line: #dcdad2;
+    --accent: #0f766e; --accent-text: #ffffff; --chip: #ecebe4; --shadow: rgb(0 0 0 / .12);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101211; --surface: #191c1b; --text: #ecebe6; --muted: #a2a19a; --line: #2b2f2d;
+      --accent: #5eead4; --accent-text: #0b1312; --chip: #232726; --shadow: rgb(0 0 0 / .45);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101211; --surface: #191c1b; --text: #ecebe6; --muted: #a2a19a; --line: #2b2f2d;
+    --accent: #5eead4; --accent-text: #0b1312; --chip: #232726; --shadow: rgb(0 0 0 / .45);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 16px 40px; }
+  header h1 { font-size: clamp(30px, 7vw, 44px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -.02em; }
+  header p { margin: 0; color: var(--muted); max-width: 46em; }
+  .puzzle { margin-top: 36px; }
+  .puzzle h2 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .meta { color: var(--muted); margin: 2px 0 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0; color: var(--muted); }
+  .stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: thin; }
+  .chip { flex: none; min-width: 40px; height: 36px; padding: 0 12px; border-radius: 18px;
+          border: 1px solid var(--line); background: var(--chip); color: var(--text);
+          font: 600 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+  .chip:focus-visible, .bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .panels { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .panels { grid-template-columns: 1fr 1fr; align-items: start; } }
+  @media (max-width: 899px) {
+    .panels .panel svg { aspect-ratio: 16 / 10; }
+    .panel h3 { padding: 6px 12px; font-size: 13px; }
+    .row { scroll-margin-top: 8px; }
+  }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .panel h3 { margin: 0; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--muted);
+              border-bottom: 1px solid var(--line); }
+  .panel svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: #0b0b0b; touch-action: manipulation;
+               user-select: none; -webkit-user-select: none; }
+  .pc polygon { fill: transparent; stroke: var(--c); stroke-width: 2.5; vector-effect: non-scaling-stroke;
+                stroke-linejoin: round; cursor: pointer; transition: opacity .2s; }
+  .pc.group polygon { stroke-dasharray: 7 5; }
+  .pc text { fill: #fff; stroke: #000; stroke-width: 4; paint-order: stroke; vector-effect: non-scaling-stroke;
+             font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+             font-family: system-ui, sans-serif; }
+  .pc { transition: opacity .2s; }
+  .has-sel .pc:not(.on) { opacity: .18; }
+  .pc.on polygon { stroke-width: 4; fill: color-mix(in srgb, var(--c) 22%, transparent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 0; margin-right: 6px;
+                         vertical-align: middle; border-top: 2.5px solid var(--muted); }
+  .legend .dash::before { border-top-style: dashed; }
+  .bar { position: sticky; bottom: 10px; z-index: 2; margin-top: 12px; display: flex; align-items: center; gap: 6px;
+         background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px;
+         box-shadow: 0 8px 28px var(--shadow); }
+  .bar .msg { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }
+  .bar .msg b, .bar .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .msg b { font-variant-numeric: tabular-nums; }
+  .bar .sub { color: var(--muted); font-size: 13px; }
+  .bar button { flex: none; height: 38px; min-width: 38px; padding: 0 10px; border-radius: 10px;
+                border: 1px solid var(--line); background: var(--chip); color: var(--text);
+                font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
+  .bar button[hidden] { display: none; }
+  details { margin-top: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+  details ol { padding-left: 20px; margin: 0 0 14px; }
+  details li { margin: 6px 0; }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  .error { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Puzzle Solving</h1>
+    <p>Photos of loose jigsaw pieces, matched by computer vision to where they go on the box picture.
+       Tap a numbered piece to see its spot.</p>
+  </header>
+
+  <main id="puzzles"></main>
+
+  <details>
+    <summary>How it works</summary>
+    <ol>
+      <li>The printed puzzle is found on the box photo, along with the area pieces can go (here, the river).</li>
+      <li>Pieces are cut out of the pieces photo by their color against the dark table.</li>
+      <li>Thousands of small details (SIFT features) are found in both pictures and paired up.</li>
+      <li>For each piece, the position, rotation and size that most of its pairs agree on is where it goes.
+          Pieces that touch each other can get several matches, one per part.</li>
+      <li>A match is thrown out if it lands off the puzzle or its size doesn't fit the other pieces.</li>
+    </ol>
+    <p class="note">These are automatic guesses, not checked by hand. "High" confidence means many details agree;
+       "medium" ones are more often wrong. Plain pieces (just water or rocks) usually aren't matched yet.</p>
+  </details>
+
+  <footer>
+    <span id="updated"></span>
+    Code: <a href="https://github.com/FammyFams/puzzle-solving">github.com/FammyFams/puzzle-solving</a>
+  </footer>
+</div>
+
+<script>
+const COLORS = ['#ff5a5a', '#ffb020', '#e45cff', '#3ddc84', '#4da3ff', '#2ee6d6'];
+const SVG = 'http://www.w3.org/2000/svg';
+
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  e.append(...kids);
+  return e;
+}
+function s(tag, attrs = {}, parent) {
+  const e = document.createElementNS(SVG, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+fetch('puzzles.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(data => {
+    const root = document.getElementById('puzzles');
+    data.puzzles.forEach(p => root.append(Puzzle(p)));
+    if (data.updated) {
+      const d = new Date(data.updated + 'T12:00:00');
+      document.getElementById('updated').textContent =
+        'Updated ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ';
+    }
+  })
+  .catch(() => {
+    document.getElementById('puzzles').replaceChildren(
+      h('p', { className: 'error', textContent: 'Could not load the puzzles. Try reloading the page.' }));
+  });
+
+function Puzzle(p) {
+  const sec = h('section', { className: 'puzzle' },
+    h('h2', { textContent: p.title }),
+    h('p', { className: 'meta', textContent: [p.maker, p.pieces && `${p.pieces} pieces`, p.note].filter(Boolean).join(' · ') }));
+  const tabs = h('div', { className: 'row' });
+  const body = h('div');
+  if (p.photos.length > 1) sec.append(tabs);
+  sec.append(body);
+  const show = i => {
+    [...tabs.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    body.replaceChildren(Viewer(p, p.photos[i], `puzzles/${p.slug}/`));
+  };
+  p.photos.forEach((_, i) => {
+    const b = h('button', { className: 'chip', textContent: `Photo ${i + 1}` });
+    b.onclick = () => show(i);
+    tabs.append(b);
+  });
+  show(0);
+  return sec;
+}
+
+function Viewer(p, ph, base) {
+  const items = ph.placements;
+  const unmatched = (ph.counts['too-few-matches'] || 0);
+  const root = h('div');
+  root.append(h('div', { className: 'stats' },
+    h('span', {}, h('b', { textContent: items.length }), ' matches shown'),
+    h('span', {}, h('b', { textContent: ph.shapes_found }), ' shapes found in the photo'),
+    h('span', {}, h('b', { textContent: unmatched }), ' not matched yet')));
+
+  const chips = h('div', { className: 'row', role: 'toolbar', ariaLabel: 'Matched pieces' });
+  const chipBy = new Map();
+  items.forEach(it => {
+    const b = h('button', { className: 'chip', textContent: it.n, ariaLabel: `Piece ${it.n}` });
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => select(sel === it.n ? null : it.n);
+    chips.append(b);
+    chipBy.set(it.n, b);
+  });
+
+  const left = Panel('Pieces on the table', base + ph.photo, ph.photo_size, items, 'photo_outline');
+  const right = Panel('Where they go on the box', base + p.box, p.box_size, items, 'art_outline');
+  root.append(chips, h('div', { className: 'panels' }, left.el, right.el));
+  root.append(h('div', { className: 'legend' },
+    h('span', { textContent: 'single piece' }),
+    h('span', { className: 'dash', textContent: 'part of a group of touching pieces' })));
+
+  const msg = h('div', { className: 'msg' });
+  const prev = h('button', { textContent: '‹', ariaLabel: 'Previous piece' });
+  const next = h('button', { textContent: '›', ariaLabel: 'Next piece' });
+  const all = h('button', { textContent: 'All', ariaLabel: 'Show all pieces' });
+  root.append(h('div', { className: 'bar' }, msg, prev, next, all));
+
+  const order = items.map(it => it.n);
+  const byN = new Map(items.map(it => [it.n, it]));
+  let sel = null;
+  function step(d) {
+    const i = sel == null ? (d > 0 ? -1 : 0) : order.indexOf(sel);
+    select(order[(i + d + order.length) % order.length]);
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  all.onclick = () => select(null);
+  left.onPick = right.onPick = n => select(n);
+
+  function select(n) {
+    sel = n;
+    left.select(n); right.select(n);
+    chipBy.forEach((b, k) => b.setAttribute('aria-pressed', String(k === n)));
+    all.hidden = n == null;
+    if (n == null) {
+      msg.replaceChildren(h('b', { textContent: 'Tap a numbered piece' }),
+        h('span', { className: 'sub', textContent: 'or step through them with the arrows' }));
+      return;
+    }
+    const it = byN.get(n);
+    chips.scrollTo({ left: chipBy.get(n).offsetLeft - chips.clientWidth / 2, behavior: 'smooth' });
+    // On a phone, bring the chips + both pictures into view together.
+    const top = chips.getBoundingClientRect().top;
+    if (innerWidth < 900 && (top < 0 || top > innerHeight * 0.4))
+      chips.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const turn = it.turn.charAt(0).toUpperCase() + it.turn.slice(1);
+    msg.replaceChildren(h('b', { textContent: `#${n} · ${turn}` }),
+      h('span', { className: 'sub', textContent:
+        `${it.confidence === 'high' ? 'High' : 'Medium'} confidence · ${it.inliers} details agree` +
+        (it.in_group ? ' · in a group' : '') }));
+  }
+  select(null);
+  return root;
+}
+
+function Panel(title, src, [W, H], items, key) {
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title });
+  s('image', { href: src, width: W, height: H }, svg);
+  const layer = s('g', {}, svg);
+  const shapes = new Map();
+  const api = { onPick() {}, el: h('div', { className: 'panel' }, h('h3', { textContent: title })) };
+  api.el.append(svg);
+
+  items.forEach(it => {
+    const pts = it[key];
+    const g = s('g', { class: 'pc' + (it.in_group ? ' group' : ''), style: `--c:${COLORS[(it.n - 1) % COLORS.length]}` }, layer);
+    s('polygon', { points: pts.map(q => q.join(',')).join(' ') }, g);
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const t = s('text', { x: xs.reduce((a, b) => a + b, 0) / xs.length, y: ys.reduce((a, b) => a + b, 0) / ys.length }, g);
+    t.textContent = it.n;
+    g.addEventListener('click', e => { e.stopPropagation(); api.onPick(it.n); });
+    shapes.set(it.n, { g, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+  });
+  svg.addEventListener('click', () => api.onPick(null));
+
+  let vb = [0, 0, W, H], anim = 0;
+  const box = () => [svg.clientWidth || 400, svg.clientHeight || 300];
+  const setVB = v => {
+    vb = v;
+    svg.setAttribute('viewBox', v.join(' '));
+    const [cw, ch] = box();   // keep numbers ~15px on screen at any zoom
+    layer.setAttribute('font-size', (15 * Math.max(v[2] / cw, v[3] / ch)).toFixed(1));
+  };
+  new ResizeObserver(() => setVB(vb)).observe(svg);
+  setVB(vb);
+  function animateTo(to) {
+    const from = vb.slice(), t0 = performance.now(), ms = 380, id = ++anim;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const frame = t => {
+      if (id !== anim) return;
+      const k = reduce ? 1 : Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      setVB(from.map((a, i) => a + (to[i] - a) * e));
+      if (k < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  function fit([x0, y0, x1, y1]) {
+    const [cw, ch] = box(), A = cw / ch, bw = x1 - x0, bh = y1 - y0;
+    const w = Math.max(bw * 2.6, bh * 2.6 * A, Math.min(W, H * A) / 3.5), hh = w / A;
+    const x = w >= W ? (W - w) / 2 : Math.max(0, Math.min((x0 + x1) / 2 - w / 2, W - w));
+    const y = hh >= H ? (H - hh) / 2 : Math.max(0, Math.min((y0 + y1) / 2 - hh / 2, H - hh));
+    return [x, y, w, hh];
+  }
+  api.select = n => {
+    svg.classList.toggle('has-sel', n != null);
+    shapes.forEach((sh, k) => sh.g.classList.toggle('on', k === n));
+    if (n == null) return animateTo([0, 0, W, H]);
+    const sh = shapes.get(n);
+    layer.appendChild(sh.g);   // bring to front
+    animateTo(fit(sh.box));
+  };
+  return api;
+}
+</script>
+</body>
+</html>

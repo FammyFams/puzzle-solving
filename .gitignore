@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
-# photos and outputs stay local until we decide what can be public
+# scratch outputs
 data/
 out/
 result*.jpg

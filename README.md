@@ -4,16 +4,29 @@ Take a photo of jigsaw pieces with your phone and see where each one goes on the
 
 ## Status
 
-**Phase 1 — Python prototype.** Works from the command line on a box photo + a pieces photo.
-The phone web page (Phase 3) will run this same Python code in the browser with
-[Pyodide](https://pyodide.org), so no server is needed and photos never leave the phone.
+**Phase 1 — Python prototype** works from the command line, and its results are published as a
+view-only website. Photos are processed here and the results pushed to the site.
 
 First test (Yetch *Summer Day on the River*, 501 pieces, one photo of ~500 pieces from far away):
-70 blobs found, 33 placements. Pieces with a landmark (canoe, tree stump, crossed sticks, marked
+about 70 shapes found, 25–33 placements (borderline matches come and go with small changes to the
+photo). Pieces with a landmark (canoe, tree stump, crossed sticks, marked
 boulder, red flowers) are placed reliably; plain water/rock pieces mostly aren't yet. The main
 limit is detail: in that photo each piece is only ~50 px wide on the box.
 
-## Run it
+## Website
+
+**https://fammyfams.github.io/puzzle-solving/** — view-only: anyone can look, nobody can upload.
+Tap a numbered piece to zoom both pictures to the piece and the spot it goes.
+
+To add or update a puzzle:
+
+```bash
+# photos/<puzzle-name>/ holds info.json, box.jpg and pieces-1.jpg, pieces-2.jpg, ...
+python build_site.py      # runs the matcher, writes site/puzzles.json + images
+git push                  # pushing to main publishes site/ via .github/workflows/pages.yml
+```
+
+## Run it on the command line
 
 ```bash
 pip install -r requirements.txt
@@ -47,5 +60,6 @@ The terminal lists each placement with a confidence and a turn hint ("turn 90° 
 | 0 | Research, first test on real photos | done |
 | 1 | Python prototype (`locate.py`) | done |
 | 2 | Stitch box close-ups into one sharp reference, edge-shape check for plain pieces, top-3 spots when unsure | next |
-| 3 | Phone web page on GitHub Pages (Pyodide + OpenCV in the browser) | |
+| 3 | Public results page on GitHub Pages | done |
+| 3b | Optional "try it on your own puzzle" in the browser (Pyodide + OpenCV, photos stay on the visitor's phone) | maybe |
 | 4 | Live camera mode, sort a whole tray at once | |
