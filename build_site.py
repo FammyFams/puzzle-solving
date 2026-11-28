@@ -31,6 +31,21 @@ def save_jpg(img, path):
     return s, [img.shape[1], img.shape[0]]
 
 
+def cutout(img, contour, max_side=160):
+    """The piece cut out of the photo on a transparent background (for the piece buttons)."""
+    x, y, w, h = cv2.boundingRect(contour)
+    x0, y0 = max(x - 3, 0), max(y - 3, 0)
+    x1, y1 = min(x + w + 3, img.shape[1]), min(y + h + 3, img.shape[0])
+    bgra = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2BGRA)
+    alpha = np.zeros(bgra.shape[:2], np.uint8)
+    cv2.drawContours(alpha, [contour - np.array([x0, y0])], -1, 255, -1, lineType=cv2.LINE_AA)
+    bgra[:, :, 3] = alpha
+    s = min(1.0, max_side / max(bgra.shape[:2]))
+    if s < 1:
+        bgra = cv2.resize(bgra, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    return bgra
+
+
 def outline(contour, M=None, scale=1.0):
     c = cv2.approxPolyDP(contour, 1.5, True).astype(np.float32)
     if M is not None:
@@ -52,14 +67,21 @@ def build_puzzle(folder: pathlib.Path):
         mask, contours = find_pieces(img)
         placements = locate(ref, img, mask, contours)
         s, size = save_jpg(img, out / path.name)
+        thumbs = out / "pieces" / path.stem
+        thumbs.mkdir(parents=True)
         counts = {}
         for p in placements:
             counts[p.status] = counts.get(p.status, 0) + 1
-        rows = [dict(n=n, confidence=p.confidence, inliers=p.inliers, in_group=p.in_group,
-                     turn=turn_hint(p.rotation_deg),
-                     photo_outline=outline(p.contour, None, s),
-                     art_outline=outline(p.contour, p.M, art_scale))
-                for n, p in numbered(placements)]
+        rows = []
+        for n, p in numbered(placements):
+            thumb = cutout(img, p.contour)
+            name = f"pieces/{path.stem}/{n}.webp"
+            cv2.imwrite(str(out / name), thumb, [cv2.IMWRITE_WEBP_QUALITY, 85])
+            rows.append(dict(n=n, confidence=p.confidence, inliers=p.inliers, in_group=p.in_group,
+                             turn=turn_hint(p.rotation_deg), rotation_deg=round(p.rotation_deg, 1),
+                             thumb=name, thumb_size=[thumb.shape[1], thumb.shape[0]],
+                             photo_outline=outline(p.contour, None, s),
+                             art_outline=outline(p.contour, p.M, art_scale)))
         photos.append(dict(photo=path.name, photo_size=size, shapes_found=len(contours),
                            counts=counts, placements=rows))
         print(f"{folder.name}/{path.name}: {len(contours)} shapes, {len(rows)} placed")
